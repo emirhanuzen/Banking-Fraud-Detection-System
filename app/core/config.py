@@ -1,0 +1,56 @@
+"""Uygulama ayarlari - ortam degiskenlerinden okunur."""
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    PROJECT_NAME: str = "Banking Fraud Detection System"
+    API_V1_PREFIX: str = "/api/v1"
+
+    # PostgreSQL
+    POSTGRES_USER: str = "fraud_user"
+    POSTGRES_PASSWORD: str = "fraud_pass"
+    POSTGRES_DB: str = "fraud_db"
+    POSTGRES_HOST: str = "postgres"
+    POSTGRES_PORT: int = 5432
+
+    # RabbitMQ
+    RABBITMQ_DEFAULT_USER: str = "fraud_mq"
+    RABBITMQ_DEFAULT_PASS: str = "fraud_mq_pass"
+    RABBITMQ_HOST: str = "rabbitmq"
+    RABBITMQ_PORT: int = 5672
+
+    # Guvenlik
+    SECRET_KEY: str = "degistirilmesi-gereken-cok-gizli-anahtar"
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
+
+    # Test/gelistirme icin dogrudan verilebilir
+    DATABASE_URL_OVERRIDE: str | None = None
+
+    @property
+    def DATABASE_URL(self) -> str:
+        if self.DATABASE_URL_OVERRIDE:
+            return self.DATABASE_URL_OVERRIDE
+        return (
+            f"postgresql+psycopg2://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+        )
+
+    @property
+    def BROKER_URL(self) -> str:
+        return (
+            f"amqp://{self.RABBITMQ_DEFAULT_USER}:{self.RABBITMQ_DEFAULT_PASS}"
+            f"@{self.RABBITMQ_HOST}:{self.RABBITMQ_PORT}//"
+        )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
+
+
+settings = get_settings()
