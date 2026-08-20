@@ -13,7 +13,12 @@ from app.core.exceptions import AccountFrozenError, AccountNotFoundError
 from app.models.account import Account
 from app.models.enums import AccountStatus, TransactionStatus, TransactionType
 from app.models.transaction import Transaction
-from app.schemas.transaction import TransactionCreate, TransactionUpdate
+from app.schemas.transaction import (
+    BulkItemError,
+    TransactionBulkResponse,
+    TransactionCreate,
+    TransactionUpdate,
+)
 
 
 def _get_account_or_raise(db: Session, account_id: int) -> Account:
@@ -86,3 +91,61 @@ def update_transaction_status(
 def delete_transaction(db: Session, transaction: Transaction) -> None:
     db.delete(transaction)
     db.commit()
+
+
+def create_transactions_bulk(
+    db: Session, payloads: list[TransactionCreate]
+) -> TransactionBulkResponse:
+    """Birden fazla islemi tek seferde kaydeder.
+
+    Kurallara takilan kayitlar (hesap yok / hesap donduruldu) atlanir, kalan
+    kayitlar yazilir; sonuc ozetinde hangi kaydin neden reddedildigi bildirilir.
+    Ilgili hesaplar tek sorguda cekilerek kayit basina sorgu atilmasi onlenir.
+    """
+    account_ids = {payload.account_id for payload in payloads}
+    accounts: dict[int, Account] = {
+        account.id: account
+        for account in db.execute(
+            select(Account).where(Account.id.in_(account_ids))
+        ).scalars()
+    }
+
+    accepted: list[Transaction] = []
+    errors: list[BulkItemError] = []
+
+    for index, payload in enumerate(payloads):
+        account = accounts.get(payload.account_id)
+        if account is None:
+            errors.append(
+                BulkItemError(
+                    index=index,
+                    account_id=payload.account_id,
+                    detail=str(AccountNotFoundError(payload.account_id)),
+                )
+            )
+            continue
+        if account.status is AccountStatus.DONDURULDU:
+            errors.append(
+                BulkItemError(
+                    index=index,
+                    account_id=payload.account_id,
+                    detail=str(AccountFrozenError(account.account_number)),
+                )
+            )
+            continue
+        accepted.append(build_transaction(payload))
+
+    created_ids: list[int] = []
+    if accepted:
+        db.add_all(accepted)
+        db.flush()  # id'ler commit oncesi atansin
+        created_ids = [transaction.id for transaction in accepted]
+        db.commit()
+
+    return TransactionBulkResponse(
+        total=len(payloads),
+        created=len(created_ids),
+        failed=len(errors),
+        created_ids=created_ids,
+        errors=errors,
+    )

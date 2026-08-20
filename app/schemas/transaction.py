@@ -35,3 +35,21 @@ class TransactionResponse(TransactionBase):
     timestamp: datetime
     status: TransactionStatus
     created_at: datetime
+
+
+class BulkItemError(BaseModel):
+    """Toplu yuklemede kabul edilmeyen tek bir kaydin hatasi."""
+
+    index: int = Field(..., description="Gonderilen dizideki sira numarasi (0'dan baslar).")
+    account_id: int
+    detail: str
+
+
+class TransactionBulkResponse(BaseModel):
+    """Toplu yukleme sonucu ozeti."""
+
+    total: int = Field(..., description="Gonderilen kayit sayisi.")
+    created: int = Field(..., description="Basariyla kaydedilen islem sayisi.")
+    failed: int = Field(..., description="Kurallara takilan kayit sayisi.")
+    created_ids: list[int] = Field(default_factory=list)
+    errors: list[BulkItemError] = Field(default_factory=list)

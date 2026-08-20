@@ -1,10 +1,17 @@
 """Transaction endpoint tanimlari."""
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from typing import Annotated
+
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 from app.models.enums import TransactionStatus, TransactionType
-from app.schemas.transaction import TransactionCreate, TransactionResponse, TransactionUpdate
+from app.schemas.transaction import (
+    TransactionBulkResponse,
+    TransactionCreate,
+    TransactionResponse,
+    TransactionUpdate,
+)
 from app.services import transaction_service
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -20,6 +27,23 @@ def create_transaction(
     """
     return transaction_service.create_transaction(db, payload)
 
+
+@router.post(
+    "/bulk",
+    response_model=TransactionBulkResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Toplu islem yukleme",
+)
+def create_transactions_bulk(
+    payloads: Annotated[list[TransactionCreate], Body(min_length=1, max_length=5000)],
+    db: Session = Depends(get_db),
+) -> TransactionBulkResponse:
+    """JSON dizisi halinde gonderilen islemleri kaydeder.
+
+    Kurallara takilan kayitlar (hesap yok / hesap donduruldu) atlanir; yanitta
+    hangi kaydin neden reddedildigi sira numarasiyla birlikte bildirilir.
+    """
+    return transaction_service.create_transactions_bulk(db, payloads)
 
 @router.get("", response_model=list[TransactionResponse])
 def list_transactions(
