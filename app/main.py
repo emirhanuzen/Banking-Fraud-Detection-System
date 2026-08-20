@@ -2,6 +2,7 @@
 from fastapi import FastAPI
 
 from app.core.config import settings
+from app.routers import accounts
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -19,3 +20,6 @@ def health_check() -> dict[str, str]:
 @app.get("/", tags=["health"])
 def root() -> dict[str, str]:
     return {"message": f"{settings.PROJECT_NAME} calisiyor", "docs": "/docs"}
+
+
+app.include_router(accounts.router, prefix=settings.API_V1_PREFIX)
