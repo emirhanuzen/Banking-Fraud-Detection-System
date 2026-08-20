@@ -1,0 +1,18 @@
+# Gizli bilgiler imaj katmanlarina KOPYALANMAZ - degerler compose env_file ile gecilir
+.env
+.env.local
+
+.git
+.gitignore
+.gitattributes
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+uploads/
+*.log

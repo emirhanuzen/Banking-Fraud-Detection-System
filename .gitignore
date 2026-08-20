@@ -12,3 +12,8 @@ htmlcov/
 .DS_Store
 uploads/*
 !uploads/.gitkeep
+
+# Gizli bilgiler - asla commit edilmez
+.env
+.env.local
+!.env.example

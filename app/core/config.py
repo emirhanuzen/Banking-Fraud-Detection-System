@@ -12,19 +12,21 @@ class Settings(BaseSettings):
 
     # PostgreSQL
     POSTGRES_USER: str = "fraud_user"
-    POSTGRES_PASSWORD: str = "fraud_pass"
+    POSTGRES_PASSWORD: str  # zorunlu - .env dosyasindan gelir
     POSTGRES_DB: str = "fraud_db"
     POSTGRES_HOST: str = "postgres"
     POSTGRES_PORT: int = 5432
 
     # RabbitMQ
     RABBITMQ_DEFAULT_USER: str = "fraud_mq"
-    RABBITMQ_DEFAULT_PASS: str = "fraud_mq_pass"
+    RABBITMQ_DEFAULT_PASS: str  # zorunlu - .env dosyasindan gelir
     RABBITMQ_HOST: str = "rabbitmq"
     RABBITMQ_PORT: int = 5672
 
     # Guvenlik
-    SECRET_KEY: str = "degistirilmesi-gereken-cok-gizli-anahtar"
+    # Varsayilan deger BILEREK yok: eksikse uygulama acilista hata versin,
+    # zayif bir anahtarla sessizce calismasin.
+    SECRET_KEY: str
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
