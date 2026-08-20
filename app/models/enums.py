@@ -15,3 +15,19 @@ class AccountStatus(str, enum.Enum):
 
     AKTIF = "aktif"
     DONDURULDU = "donduruldu"
+
+
+class TransactionType(str, enum.Enum):
+    """Islem tipi."""
+
+    YATIRMA = "yatirma"
+    CEKME = "cekme"
+    TRANSFER = "transfer"
+
+
+class TransactionStatus(str, enum.Enum):
+    """Islemin degerlendirme durumu."""
+
+    BEKLEMEDE = "beklemede"
+    ONAYLANDI = "onaylandi"
+    REDDEDILDI = "reddedildi"
