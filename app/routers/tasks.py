@@ -4,6 +4,7 @@ import logging
 from celery.result import AsyncResult
 from fastapi import APIRouter, HTTPException, status
 
+from app.core.dependencies import FraudTeamUser
 from app.schemas.task import TaskStatusResponse
 from app.tasks.celery_app import celery_app
 
@@ -13,7 +14,7 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 
 @router.get("/{task_id}", response_model=TaskStatusResponse)
-def get_task_status(task_id: str) -> TaskStatusResponse:
+def get_task_status(task_id: str, current_user: FraudTeamUser) -> TaskStatusResponse:
     """Toplu yukleme gorevinin durumunu ve sonucunu doner.
 
     Bilinmeyen bir kimlik icin Celery "PENDING" doner; bu yuzden 404 uretmek

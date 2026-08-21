@@ -7,6 +7,7 @@ from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Upload
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.dependencies import AdminUser, CurrentUser, FraudTeamUser
 from app.db.database import get_db
 from app.models.enums import TransactionStatus, TransactionType
 from app.schemas.task import TaskQueuedResponse
@@ -33,7 +34,7 @@ def _status_url(task_id: str) -> str:
 
 @router.post("", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
 def create_transaction(
-    payload: TransactionCreate, db: Session = Depends(get_db)
+    payload: TransactionCreate, current_user: FraudTeamUser, db: Session = Depends(get_db)
 ) -> TransactionResponse:
     """Tek bir islem kaydeder ve sahtecilik analizini kuyruga birakir.
 
@@ -53,6 +54,7 @@ def create_transaction(
 )
 def create_transactions_bulk(
     payloads: Annotated[list[TransactionCreate], Body(min_length=1, max_length=5000)],
+    current_user: FraudTeamUser,
 ) -> TaskQueuedResponse:
     """JSON dizisi halinde gonderilen islemleri kuyruga birakir.
 
@@ -77,6 +79,7 @@ def create_transactions_bulk(
 )
 async def upload_transactions_csv(
     file: Annotated[UploadFile, File(description="account_id, amount, transaction_type sutunlari zorunlu.")],
+    current_user: FraudTeamUser,
 ) -> TaskQueuedResponse:
     """CSV dosyasini diske alir ve isleme gorevini kuyruga birakir.
 
@@ -107,6 +110,7 @@ async def upload_transactions_csv(
 
 @router.get("", response_model=list[TransactionResponse])
 def list_transactions(
+    current_user: CurrentUser,
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     account_id: int | None = Query(None, gt=0),
@@ -126,7 +130,9 @@ def list_transactions(
 
 
 @router.get("/{transaction_id}", response_model=TransactionResponse)
-def get_transaction(transaction_id: int, db: Session = Depends(get_db)) -> TransactionResponse:
+def get_transaction(
+    transaction_id: int, current_user: CurrentUser, db: Session = Depends(get_db)
+) -> TransactionResponse:
     transaction = transaction_service.get_transaction(db, transaction_id)
     if transaction is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Islem bulunamadi.")
@@ -135,7 +141,10 @@ def get_transaction(transaction_id: int, db: Session = Depends(get_db)) -> Trans
 
 @router.patch("/{transaction_id}", response_model=TransactionResponse)
 def update_transaction_status(
-    transaction_id: int, payload: TransactionUpdate, db: Session = Depends(get_db)
+    transaction_id: int,
+    payload: TransactionUpdate,
+    current_user: FraudTeamUser,
+    db: Session = Depends(get_db),
 ) -> TransactionResponse:
     """Islemin durumunu gunceller (onaylandi/reddedildi)."""
     transaction = transaction_service.get_transaction(db, transaction_id)
@@ -145,7 +154,9 @@ def update_transaction_status(
 
 
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_transaction(transaction_id: int, db: Session = Depends(get_db)) -> None:
+def delete_transaction(
+    transaction_id: int, current_user: AdminUser, db: Session = Depends(get_db)
+) -> None:
     transaction = transaction_service.get_transaction(db, transaction_id)
     if transaction is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Islem bulunamadi.")

@@ -1,5 +1,5 @@
 """Kullanici is mantigi (kayit ve kimlik dogrulama)."""
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.security import get_password_hash, verify_password
@@ -19,6 +19,11 @@ def get_by_username(db: Session, username: str) -> User | None:
 def get_by_email(db: Session, email: str) -> User | None:
     stmt = select(User).where(User.email == email)
     return db.execute(stmt).scalar_one_or_none()
+
+
+def count_users(db: Session) -> int:
+    """Kayitli kullanici sayisi (ilk admin kaydinda kullanilir)."""
+    return db.execute(select(func.count(User.id))).scalar_one()
 
 
 def list_users(db: Session, skip: int = 0, limit: int = 50) -> list[User]:

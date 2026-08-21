@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
+from app.core.dependencies import AdminUser, ComplianceUser, CurrentUser
 from app.db.database import get_db
 from app.models.enums import AccountStatus
 from app.schemas.account import AccountCreate, AccountResponse, AccountUpdate
@@ -11,8 +12,10 @@ router = APIRouter(prefix="/accounts", tags=["accounts"])
 
 
 @router.post("", response_model=AccountResponse, status_code=status.HTTP_201_CREATED)
-def create_account(payload: AccountCreate, db: Session = Depends(get_db)) -> AccountResponse:
-    """Yeni banka hesabi olusturur."""
+def create_account(
+    payload: AccountCreate, current_user: AdminUser, db: Session = Depends(get_db)
+) -> AccountResponse:
+    """Yeni banka hesabi olusturur (sadece admin)."""
     if account_service.get_account_by_number(db, payload.account_number):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -23,6 +26,7 @@ def create_account(payload: AccountCreate, db: Session = Depends(get_db)) -> Acc
 
 @router.get("", response_model=list[AccountResponse])
 def list_accounts(
+    current_user: CurrentUser,
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=200),
     account_status: AccountStatus | None = Query(None, alias="status"),
@@ -33,7 +37,9 @@ def list_accounts(
 
 
 @router.get("/{account_id}", response_model=AccountResponse)
-def get_account(account_id: int, db: Session = Depends(get_db)) -> AccountResponse:
+def get_account(
+    account_id: int, current_user: CurrentUser, db: Session = Depends(get_db)
+) -> AccountResponse:
     """Tek bir hesabin detayini getirir."""
     account = account_service.get_account(db, account_id)
     if account is None:
@@ -43,9 +49,12 @@ def get_account(account_id: int, db: Session = Depends(get_db)) -> AccountRespon
 
 @router.patch("/{account_id}", response_model=AccountResponse)
 def update_account(
-    account_id: int, payload: AccountUpdate, db: Session = Depends(get_db)
+    account_id: int,
+    payload: AccountUpdate,
+    current_user: ComplianceUser,
+    db: Session = Depends(get_db),
 ) -> AccountResponse:
-    """Hesap bilgilerini kismi olarak gunceller."""
+    """Hesap bilgilerini kismi olarak gunceller (durum/risk degisikligi dahil)."""
     account = account_service.get_account(db, account_id)
     if account is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hesap bulunamadi.")
@@ -53,8 +62,10 @@ def update_account(
 
 
 @router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_account(account_id: int, db: Session = Depends(get_db)) -> None:
-    """Hesabi siler."""
+def delete_account(
+    account_id: int, current_user: AdminUser, db: Session = Depends(get_db)
+) -> None:
+    """Hesabi siler (sadece admin)."""
     account = account_service.get_account(db, account_id)
     if account is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Hesap bulunamadi.")
