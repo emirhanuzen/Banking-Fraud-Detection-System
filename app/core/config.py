@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60
 
+    # Celery
+    # Sonuclar PostgreSQL'de tutulur; boylece task durumu birden fazla kez sorgulanabilir.
+    CELERY_RESULT_BACKEND_OVERRIDE: str | None = None
+    UPLOAD_DIR: str = "uploads"
+    CSV_CHUNK_SIZE: int = 5000
+
     # Test/gelistirme icin dogrudan verilebilir
     DATABASE_URL_OVERRIDE: str | None = None
 
@@ -41,6 +47,12 @@ class Settings(BaseSettings):
             f"postgresql+psycopg2://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
             f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
         )
+
+    @property
+    def RESULT_BACKEND(self) -> str:
+        if self.CELERY_RESULT_BACKEND_OVERRIDE:
+            return self.CELERY_RESULT_BACKEND_OVERRIDE
+        return f"db+{self.DATABASE_URL}"
 
     @property
     def BROKER_URL(self) -> str:

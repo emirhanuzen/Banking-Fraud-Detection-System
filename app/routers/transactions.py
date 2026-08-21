@@ -1,20 +1,33 @@
 """Transaction endpoint tanimlari."""
+from pathlib import Path
 from typing import Annotated
+from uuid import uuid4
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.db.database import get_db
 from app.models.enums import TransactionStatus, TransactionType
+from app.schemas.task import TaskQueuedResponse
 from app.schemas.transaction import (
-    TransactionBulkResponse,
     TransactionCreate,
     TransactionResponse,
     TransactionUpdate,
 )
 from app.services import transaction_service
+from app.tasks.transaction_tasks import import_transactions_csv_task, import_transactions_task
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
+
+# Yuklenen dosyalar diske alinir; worker ayni dizini paylasir (docker volume).
+UPLOAD_DIR = Path(settings.UPLOAD_DIR)
+# Dosya tek seferde bellege alinmasin diye 1 MB'lik parcalar halinde yazilir.
+FILE_COPY_CHUNK = 1024 * 1024
+
+
+def _status_url(task_id: str) -> str:
+    return f"{settings.API_V1_PREFIX}/tasks/{task_id}"
 
 
 @router.post("", response_model=TransactionResponse, status_code=status.HTTP_201_CREATED)
@@ -30,20 +43,63 @@ def create_transaction(
 
 @router.post(
     "/bulk",
-    response_model=TransactionBulkResponse,
-    status_code=status.HTTP_201_CREATED,
-    summary="Toplu islem yukleme",
+    response_model=TaskQueuedResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="Toplu islem yukleme (asenkron)",
 )
 def create_transactions_bulk(
     payloads: Annotated[list[TransactionCreate], Body(min_length=1, max_length=5000)],
-    db: Session = Depends(get_db),
-) -> TransactionBulkResponse:
-    """JSON dizisi halinde gonderilen islemleri kaydeder.
+) -> TaskQueuedResponse:
+    """JSON dizisi halinde gonderilen islemleri kuyruga birakir.
 
-    Kurallara takilan kayitlar (hesap yok / hesap donduruldu) atlanir; yanitta
-    hangi kaydin neden reddedildigi sira numarasiyla birlikte bildirilir.
+    Istek beklemeden 202 doner; kayitlar Celery worker'inda islenir. Sonuc
+    `status_url` adresinden gorev kimligiyle sorgulanir.
     """
-    return transaction_service.create_transactions_bulk(db, payloads)
+    records = [payload.model_dump(mode="json") for payload in payloads]
+    task = import_transactions_task.delay(records)
+    return TaskQueuedResponse(
+        task_id=task.id,
+        accepted=len(records),
+        message=f"{len(records)} kayit kuyruga alindi.",
+        status_url=_status_url(task.id),
+    )
+
+
+@router.post(
+    "/bulk/csv",
+    response_model=TaskQueuedResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    summary="CSV dosyasindan toplu islem yukleme (asenkron)",
+)
+async def upload_transactions_csv(
+    file: Annotated[UploadFile, File(description="account_id, amount, transaction_type sutunlari zorunlu.")],
+) -> TaskQueuedResponse:
+    """CSV dosyasini diske alir ve isleme gorevini kuyruga birakir.
+
+    Dosya worker tarafinda pandas ile 5000 satirlik parcalar halinde okunur;
+    boylece yuz binlerce satirlik dosyalar da bellege sigar.
+    """
+    filename = (file.filename or "").replace("\\", "/")
+    if not filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Sadece .csv uzantili dosyalar kabul edilir.",
+        )
+
+    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    target = UPLOAD_DIR / f"{uuid4().hex}_{Path(filename).name}"
+    with target.open("wb") as buffer:
+        while chunk := await file.read(FILE_COPY_CHUNK):
+            buffer.write(chunk)
+
+    task = import_transactions_csv_task.delay(str(target))
+    return TaskQueuedResponse(
+        task_id=task.id,
+        accepted=-1,
+        message=f"'{Path(filename).name}' dosyasi kuyruga alindi.",
+        status_url=_status_url(task.id),
+    )
+
 
 @router.get("", response_model=list[TransactionResponse])
 def list_transactions(

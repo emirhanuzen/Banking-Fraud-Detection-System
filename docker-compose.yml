@@ -52,5 +52,27 @@ services:
     volumes:
       - ./uploads:/app/uploads
 
+  celery_worker:
+    build: .
+    container_name: fraud_celery_worker
+    restart: unless-stopped
+    # Entrypoint yerine dogrudan worker calisir; migration'lari api servisi uygular.
+    command: celery -A app.tasks.celery_app:celery_app worker --loglevel=info --concurrency=2
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      RABBITMQ_HOST: rabbitmq
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      api:
+        condition: service_started
+    volumes:
+      # CSV dosyalari api tarafindan yazilir, worker tarafindan okunur
+      - ./uploads:/app/uploads
+
 volumes:
   postgres_data:

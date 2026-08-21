@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.config import settings
 from app.core.exceptions import AccountFrozenError, AccountNotFoundError
-from app.routers import accounts, transactions
+from app.routers import accounts, tasks, transactions
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -36,3 +36,4 @@ def root() -> dict[str, str]:
 
 app.include_router(accounts.router, prefix=settings.API_V1_PREFIX)
 app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
+app.include_router(tasks.router, prefix=settings.API_V1_PREFIX)

@@ -1,5 +1,6 @@
 """SQLAlchemy engine, session ve Base tanimlari."""
 from collections.abc import Generator
+from contextlib import contextmanager
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
@@ -20,5 +21,22 @@ def get_db() -> Generator[Session, None, None]:
     db = SessionLocal()
     try:
         yield db
+    finally:
+        db.close()
+
+
+@contextmanager
+def session_scope() -> Generator[Session, None, None]:
+    """Celery worker'i icin session yoneticisi.
+
+    FastAPI disinda (dependency injection olmayan yerlerde) kullanilir; hata
+    durumunda rollback yapar ve session'i her kosulda kapatir.
+    """
+    db = SessionLocal()
+    try:
+        yield db
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
