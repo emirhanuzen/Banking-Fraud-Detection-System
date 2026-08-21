@@ -8,9 +8,11 @@ from app.models.enums import (  # noqa: F401
     RiskLevel,
     TransactionStatus,
     TransactionType,
+    UserRole,
 )
 from app.models.fraud_alert import FraudAlert  # noqa: F401
 from app.models.transaction import Transaction  # noqa: F401
+from app.models.user import User  # noqa: F401
 
 __all__ = [
     "Account",
@@ -23,4 +25,6 @@ __all__ = [
     "Transaction",
     "TransactionStatus",
     "TransactionType",
+    "User",
+    "UserRole",
 ]

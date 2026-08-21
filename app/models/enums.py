@@ -57,3 +57,12 @@ class AlertStatus(str, enum.Enum):
     INCELEMEDE = "incelemede"
     KAPATILDI = "kapatildi"
     YANLIS_ALARM = "yanlis_alarm"
+
+
+class UserRole(str, enum.Enum):
+    """Kullanici rolleri - yetkilendirme token payload'indaki role gore yapilir."""
+
+    ADMIN = "admin"
+    FRAUD_ANALYST = "fraud_analyst"
+    COMPLIANCE_OFFICER = "compliance_officer"
+    VIEWER = "viewer"

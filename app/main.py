@@ -8,7 +8,7 @@ from app.core.exceptions import (
     AccountNotFoundError,
     TransactionNotFoundError,
 )
-from app.routers import accounts, alerts, tasks, transactions
+from app.routers import accounts, alerts, auth, tasks, transactions
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -45,6 +45,7 @@ def root() -> dict[str, str]:
     return {"message": f"{settings.PROJECT_NAME} calisiyor", "docs": "/docs"}
 
 
+app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
 app.include_router(accounts.router, prefix=settings.API_V1_PREFIX)
 app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
 app.include_router(alerts.router, prefix=settings.API_V1_PREFIX)
