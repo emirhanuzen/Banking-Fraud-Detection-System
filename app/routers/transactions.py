@@ -16,6 +16,7 @@ from app.schemas.transaction import (
     TransactionUpdate,
 )
 from app.services import transaction_service
+from app.tasks.fraud_tasks import analyze_transaction_task
 from app.tasks.transaction_tasks import import_transactions_csv_task, import_transactions_task
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
@@ -34,11 +35,14 @@ def _status_url(task_id: str) -> str:
 def create_transaction(
     payload: TransactionCreate, db: Session = Depends(get_db)
 ) -> TransactionResponse:
-    """Tek bir islem kaydeder.
+    """Tek bir islem kaydeder ve sahtecilik analizini kuyruga birakir.
 
     Hesap yoksa 404, hesap donduruldu ise 409 doner.
     """
-    return transaction_service.create_transaction(db, payload)
+    transaction = transaction_service.create_transaction(db, payload)
+    # Kural motoru istegi bekletmesin diye analiz worker'a devredilir.
+    analyze_transaction_task.delay(transaction.id)
+    return transaction
 
 
 @router.post(

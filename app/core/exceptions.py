@@ -26,3 +26,11 @@ class AccountFrozenError(FraudDomainError):
             f"'{account_number}' numarali hesap donduruldu; yeni islem yapilamaz."
         )
         self.account_number = account_number
+
+
+class TransactionNotFoundError(FraudDomainError):
+    """Analiz edilmek istenen islem bulunamadi."""
+
+    def __init__(self, transaction_id: int) -> None:
+        super().__init__(f"Islem bulunamadi: {transaction_id}")
+        self.transaction_id = transaction_id

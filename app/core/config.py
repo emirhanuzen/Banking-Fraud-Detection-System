@@ -36,6 +36,19 @@ class Settings(BaseSettings):
     UPLOAD_DIR: str = "uploads"
     CSV_CHUNK_SIZE: int = 5000
 
+    # Sahtecilik kurallari - esikler ortam degiskeniyle degistirilebilsin diye burada
+    # Gecmis ortalamanin kac katindan itibaren tutar anormal sayilir
+    FRAUD_AMOUNT_MULTIPLIER: float = 3.0
+    # Ortalamanin anlamli olmasi icin gereken en az gecmis islem sayisi
+    FRAUD_AMOUNT_MIN_HISTORY: int = 5
+    # Hiz kontrolu: kac dakikada kac islemden fazlasi supheli
+    FRAUD_VELOCITY_WINDOW_MINUTES: int = 5
+    FRAUD_VELOCITY_MAX_COUNT: int = 5
+    # Farkli konumdan islem kontrolu icin bakilan gecmis penceresi
+    FRAUD_LOCATION_WINDOW_MINUTES: int = 60
+    # Bu sayidan fazla acik yuksek/kritik uyari biriken hesap otomatik dondurulur
+    FRAUD_AUTO_FREEZE_THRESHOLD: int = 3
+
     # Test/gelistirme icin dogrudan verilebilir
     DATABASE_URL_OVERRIDE: str | None = None
 

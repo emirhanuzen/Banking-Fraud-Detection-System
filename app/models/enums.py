@@ -31,3 +31,29 @@ class TransactionStatus(str, enum.Enum):
     BEKLEMEDE = "beklemede"
     ONAYLANDI = "onaylandi"
     REDDEDILDI = "reddedildi"
+
+
+class AlertType(str, enum.Enum):
+    """Sahtecilik uyarisinin turu."""
+
+    ANORMAL_TUTAR = "anormal_tutar"
+    HIZ_ASIMI = "hiz_asimi"
+    KONUM_UYUSMAZLIGI = "konum_uyusmazligi"
+
+
+class AlertSeverity(str, enum.Enum):
+    """Uyarinin onem derecesi."""
+
+    DUSUK = "dusuk"
+    ORTA = "orta"
+    YUKSEK = "yuksek"
+    KRITIK = "kritik"
+
+
+class AlertStatus(str, enum.Enum):
+    """Uyarinin inceleme durumu."""
+
+    ACIK = "acik"
+    INCELEMEDE = "incelemede"
+    KAPATILDI = "kapatildi"
+    YANLIS_ALARM = "yanlis_alarm"

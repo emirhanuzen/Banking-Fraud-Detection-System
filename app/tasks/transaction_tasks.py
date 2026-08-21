@@ -11,6 +11,7 @@ from celery.utils.log import get_task_logger
 from app.db.database import session_scope
 from app.services import bulk_import_service
 from app.tasks.celery_app import celery_app
+from app.tasks.fraud_tasks import analyze_transactions_task
 
 logger = get_task_logger(__name__)
 
@@ -21,7 +22,9 @@ def import_transactions_task(self, records: list[dict[str, Any]]) -> dict[str, A
     logger.info("Toplu islem yuklemesi basladi: %s kayit", len(records))
     summary = bulk_import_service.ImportSummary()
     with session_scope() as db:
-        bulk_import_service.import_records(db, records, summary)
+        created_ids = bulk_import_service.import_records(db, records, summary)
+    if created_ids:
+        analyze_transactions_task.delay(created_ids)
     logger.info(
         "Toplu islem yuklemesi bitti: %s kayit, %s basarili, %s hatali",
         summary.total,
@@ -41,6 +44,9 @@ def import_transactions_csv_task(self, file_path: str) -> dict[str, Any]:
     def on_chunk(summary: bulk_import_service.ImportSummary, created_ids: list[int]) -> None:
         logger.info("CSV ilerleme: %s satir islendi", summary.total)
         self.update_state(state="PROGRESS", meta=summary.as_dict(include_ids=False))
+        # Her parca yazilir yazilmaz analize gonderilir; dosyanin bitmesi beklenmez.
+        if created_ids:
+            analyze_transactions_task.delay(created_ids)
 
     logger.info("CSV yuklemesi basladi: %s", path.name)
     with session_scope() as db:

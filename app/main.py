@@ -3,8 +3,12 @@ from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
-from app.core.exceptions import AccountFrozenError, AccountNotFoundError
-from app.routers import accounts, tasks, transactions
+from app.core.exceptions import (
+    AccountFrozenError,
+    AccountNotFoundError,
+    TransactionNotFoundError,
+)
+from app.routers import accounts, alerts, tasks, transactions
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -15,6 +19,13 @@ app = FastAPI(
 
 @app.exception_handler(AccountNotFoundError)
 def account_not_found_handler(request: Request, exc: AccountNotFoundError) -> JSONResponse:
+    return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"detail": str(exc)})
+
+
+@app.exception_handler(TransactionNotFoundError)
+def transaction_not_found_handler(
+    request: Request, exc: TransactionNotFoundError
+) -> JSONResponse:
     return JSONResponse(status_code=status.HTTP_404_NOT_FOUND, content={"detail": str(exc)})
 
 
@@ -36,4 +47,5 @@ def root() -> dict[str, str]:
 
 app.include_router(accounts.router, prefix=settings.API_V1_PREFIX)
 app.include_router(transactions.router, prefix=settings.API_V1_PREFIX)
+app.include_router(alerts.router, prefix=settings.API_V1_PREFIX)
 app.include_router(tasks.router, prefix=settings.API_V1_PREFIX)

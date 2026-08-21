@@ -41,6 +41,12 @@ class Account(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+    alerts = relationship(
+        "FraudAlert",
+        back_populates="account",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+    )
 
     def __repr__(self) -> str:  # pragma: no cover - hata ayiklama yardimcisi
         return f"<Account {self.account_number} ({self.status.value})>"
