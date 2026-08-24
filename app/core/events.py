@@ -24,7 +24,7 @@ ALERT_CREATED_EVENT = "fraud.alert.created"
 # Dinleyici yokken bile olaylar kaybolmasin diye kalici bir kuyruk baglanir.
 ALERT_QUEUE = Queue("fraud.alerts", exchange=FRAUD_EXCHANGE, routing_key="fraud.alert.*", durable=True)
 
-_connection = Connection(settings.BROKER_URL, connect_timeout=5)
+_connection = Connection(settings.broker_url, connect_timeout=5)
 
 _RETRY_POLICY = {"max_retries": 3, "interval_start": 0.2, "interval_step": 0.4, "interval_max": 2}
 

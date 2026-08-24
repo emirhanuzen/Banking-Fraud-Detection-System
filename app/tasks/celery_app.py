@@ -9,8 +9,8 @@ from app.core.config import settings
 
 celery_app = Celery(
     "fraud_detection",
-    broker=settings.BROKER_URL,
-    backend=settings.RESULT_BACKEND,
+    broker=settings.broker_url,
+    backend=settings.result_backend,
     include=["app.tasks.transaction_tasks", "app.tasks.fraud_tasks"],
 )
 

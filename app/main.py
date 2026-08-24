@@ -13,7 +13,8 @@ from app.routers import accounts, alerts, auth, tasks, transactions
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Banka islemlerini toplayan, asenkron isleyen ve sahtecilik uyarilari ureten REST API.",
-    version="0.1.0",
+    version="1.0.0",
+    debug=settings.DEBUG,
 )
 
 

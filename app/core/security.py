@@ -48,13 +48,13 @@ def create_access_token(
         "iat": int(now.timestamp()),
         "exp": int(expire.timestamp()),
     }
-    return jwt.encode(payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.ALGORITHM)
 
 
 def decode_access_token(token: str) -> dict[str, Any]:
     """Token'i dogrular ve payload'ini doner; gecersizse InvalidTokenError firlatir."""
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        payload = jwt.decode(token, settings.jwt_secret, algorithms=[settings.ALGORITHM])
     except JWTError as exc:
         raise InvalidTokenError("Token gecersiz veya suresi dolmus.") from exc
 
