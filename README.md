@@ -271,7 +271,7 @@ Rol belirtilmezse en düşük yetkili rol (`viewer`) atanır.
 Belirteç yoksa ya da geçersizse **401**, rol yetmiyorsa **403** döner.
 
 ---
-
+![Swagger](docs/banking_swagger.png)
 ## Uç nokta listesi
 
 Taban yol: `/api/v1` (`API_V1_PREFIX` ile değiştirilebilir).
