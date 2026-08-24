@@ -26,4 +26,6 @@ celery_app.conf.update(
     # Uzun suren toplu yuklemelerde bir worker'in kuyrugu doldurmasini onler
     worker_prefetch_multiplier=1,
     task_acks_late=True,
+    # Broker acilista hazir degilse worker beklesin (Celery 6 varsayilani olacak).
+    broker_connection_retry_on_startup=True,
 )
