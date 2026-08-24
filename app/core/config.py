@@ -47,8 +47,10 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = Field(..., min_length=1)
     POSTGRES_HOST: str = "postgres"
     POSTGRES_PORT: int = Field(default=5432, ge=1, le=65535)
-    # Verilirse parcalardan uretilen adresin yerine gecer (test veritabani vb.).
+    # Verilirse parcalardan uretilen adresin yerine gecer (harici veritabani vb.).
     DATABASE_URL: str | None = None
+    # pytest'in kullandigi ayri veritabani; bos birakilirsa "<POSTGRES_DB>_test".
+    TEST_DATABASE_URL: str | None = None
 
     # --- RabbitMQ (zorunlu) ----------------------------------------------
     RABBITMQ_DEFAULT_USER: str = Field(..., min_length=1)
